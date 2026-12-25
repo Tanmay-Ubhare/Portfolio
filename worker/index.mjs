@@ -95,6 +95,7 @@ export default {
     if (path === "/api/contact" || path === "/api/contact/")
       return receive(request, env.DB);
     if (!["GET", "HEAD"].includes(request.method)) return response(405);
+    if (env.ASSETS) return env.ASSETS.fetch(request);
     if (!path.endsWith("/") && files[path + "/index.html"])
       return Response.redirect(
         new URL(path + "/", request.url).toString(),

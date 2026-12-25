@@ -79,6 +79,14 @@ For Sites, run `npm run package:site` after the production build. The script cre
 
 ## Deployment
 
+### Cloudflare Workers
+
+In Workers Builds, use `npm run build` as the build command and `npx wrangler deploy` as the deploy command. Run both from the directory with `package.json` and `wrangler.jsonc`. The config targets the `portfolio` Worker and serves the Next.js export from `out/`. Set `NEXT_PUBLIC_SITE_URL` in the build environment to the deployed origin without a trailing slash.
+
+The contact form uses the D1 binding `DB`. From an authenticated Wrangler session in the same Cloudflare account, run `npx wrangler d1 create portfolio-contact` if the database does not exist, then run `npx wrangler d1 migrations apply DB --remote`. If the Worker already has a contact database, use its actual `database_name` and `database_id` in `wrangler.jsonc` before deploying or applying migrations.
+
+### Other hosts
+
 For Vercel, import this folder as a Next.js project, use `npm ci` and `npm run build`, and keep static export enabled. Supply a form endpoint as described above. Configure `NEXT_PUBLIC_SITE_URL` to the production origin without a trailing slash before building. The sitemap, robots file, structured data and social metadata use this origin. On Vercel the production domain is also detected automatically. The local default is http://localhost:3000.
 
 For another static host, upload the contents of `out/` to the web root. Serve each directory’s index.html and preserve the `_next` directory. No Node.js runtime is needed on the host.
