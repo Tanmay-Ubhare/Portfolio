@@ -13,36 +13,15 @@ npm run dev
 
 Open http://localhost:3000. To change the port, run `npm run dev -- --port 3100`. The small dev wrapper also translates managed preview flags for Next.js.
 
-## Replace sample information before sharing publicly
+## Content and assets
 
-| File | What to change |
-| --- | --- |
-| [src/data/profile.ts](src/data/profile.ts) | Set the email, social URLs, biography, education, skills and résumé URL. The example.com placeholder is hidden. Configure a real public address if you also want a mail link and copy button. |
-| [src/data/profile.ts](src/data/profile.ts) | Replace the Yellow Cube and Advocate Diary sample entries in `experience`. Supply actual dates, roles, a short description and technologies. Remove `sample: true` after checking the copy. Use `visible: false` to hide an entry. |
-| [src/data/projects.ts](src/data/projects.ts) | Replace the illustrative text and technology lists for Jewellery AI, Advocate Diary and Smart Classroom. Add real project links, then remove `sample: true`. |
-| [src/app/resume/page.tsx](src/app/resume/page.tsx) | The built-in printable résumé reads the same data and omits sample entries. To use an existing PDF, put it in `public/resume/` and change `profile.resume` to its root-relative URL. |
+Edit [profile.ts](src/data/profile.ts) for biography, skills, experience, contact links and open-source work. The [résumé page](src/app/resume/page.tsx) uses the same profile and industry dates. Keep its academic details, phone number and project summaries in sync with [the downloadable PDF](public/resume/tanmay-ubhare.pdf). Both are public when deployed.
 
-Sample project pages ask search engines to skip indexing and are omitted from the sitemap. Their previews are visible on the home page. All covers are original abstract artwork. None depict a product screen.
+Add entries to the catalogue in [projects.ts](src/data/projects.ts) using the Project interface. Use unique lowercase hyphenated slugs and 8∶5 WebP covers in public/projects/. The visible entries determine the homepage order, static detail routes, next-project links and sitemap. Use the architecture array for ordered workflow steps and the planned flag for proposed features. Omit unavailable links.
 
-## Projects and assets
+The AR Eliza cover was created with the built-in image generator and exported to public/projects/ar-eliza.webp.
 
-Add an object to `catalogue` in [projects.ts](src/data/projects.ts) using the exported `Project` interface. Use a unique lower-case, hyphenated slug, a title and `visible: true`. Order in this array controls both the showcase and the next-project links. Rebuild to generate the new route under `/projects/[slug]/`.
-
-```ts
-{
-  slug: "project-name",
-  title: "Project name",
-  visible: true,
-  sample: true,
-  type: "Web application",
-  overview: "Write a short overview.",
-  technologies: ["TypeScript"],
-  cover: "/projects/project-name.webp",
-  coverAlt: "Describe what the image shows",
-}
-```
-
-Add optional `problem`, `contribution`, `architecture`, `features`, `challenges`, `learnings`, `repository`, `demo` and `screenshots` fields as needed. Each screenshot is an object with `src` and `alt`. Missing fields do not produce empty sections or dead links. Store optimised, preferably 8∶5 WebP covers in `public/projects/`. Use a leading slash in the source path and omit `public`.
+> Landscape 16:10 portfolio cover for AR Eliza, abstract 3D product study. A floating, precisely aligned stack of five thin rectangular optical glass sheets seen from above at a three-quarter angle, separated in midair. A single narrow cyan band of light passes across the stack like a document scanner. Luminous ice-blue bevels, realistic refraction, deep midnight blue studio backdrop with a soft pool of light and subtle film grain. Center the whole sculpture with space on all sides. No text, symbols, UI, logos, floor or other objects.
 
 ## Visual controls
 
@@ -98,4 +77,4 @@ For another static host, upload the contents of `out/` to the web root. Serve ea
 - [Mass AI Atlas #62](https://github.com/holzerjm/mass-ai-atlas/pull/62)
 - [Playlist Archiver for Spotify #28](https://github.com/caret-collective/Playlist-Archiver-for-Spotify/pull/28)
 
-The linked repositories are references only. The experience date for Innovality IT reflects the documented contributions and does not imply an employment period.
+The linked repositories are references only. The Innovality IT dates refer to the sponsored AR Eliza project.

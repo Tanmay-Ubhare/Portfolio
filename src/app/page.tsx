@@ -7,6 +7,13 @@ import Backdrop from "@/components/three/Backdrop";
 import { Skills, StackLinks, CopyEmail } from "@/components/Interactions";
 import ContactForm from "@/components/ContactForm";
 import Motion from "@/components/Motion";
+import { pageMetadata } from "@/lib/metadata";
+
+export const metadata = pageMetadata(
+  "/",
+  profile.name + " — " + profile.specialization,
+  profile.introduction,
+);
 
 function Hero() {
   return (
@@ -23,11 +30,15 @@ function Hero() {
         <p>{profile.introduction}</p>
         <div className="hero-links flex items-center">
           <a className="action magnetic" href="#work">
-            Explore work <Arrow direction="down" />
+            Explore Work <Arrow direction="down" />
           </a>
-          <External href={profile.github} className="github magnetic">
-            GitHub
-          </External>
+          <a className="textlink magnetic" href={profile.resume}>
+            Résumé <Arrow direction="right" />
+          </a>
+          <div className="hero-social flex">
+            <External href={profile.github}>GitHub</External>
+            <External href={profile.linkedin}>LinkedIn</External>
+          </div>
         </div>
       </div>
       <StackLinks />
@@ -63,8 +74,7 @@ function About() {
         <Label>About</Label>
       </h2>
       <p className="statement reveal">
-        {profile.statement.split(", ")[0]},{" "}
-        <em>{profile.statement.split(", ").slice(1).join(", ")}</em>
+        {profile.statement[0]} <em>{profile.statement[1]}</em>
       </p>
       <div className="grid-layout">
         <div className="bio">
@@ -75,9 +85,7 @@ function About() {
         <dl>
           {[
             ["Location", profile.location],
-            ["Education", profile.education],
-            ["College", profile.college],
-            ["Interests", profile.interests],
+            ["Focus", profile.specialization],
           ].map(([k, v]) => (
             <div className="flex justify-between" key={k}>
               <dt>{k}</dt>
@@ -103,12 +111,12 @@ function SelectedWork() {
         <article key={p.slug} id={p.slug} className="project grid-layout">
           <div className="project-copy">
             <div className="small">
-              0{i + 1} / {p.sample ? "Sample copy" : p.type}
+              0{i + 1} / {p.type}
             </div>
             <h3>{p.title}</h3>
-            <p>{p.overview}</p>
+            <p>{p.subtitle}</p>
             <ul className="stack flex flex-wrap">
-              {p.technologies?.map((t) => (
+              {p.technologies.slice(0, 4).map((t) => (
                 <li key={t}>{t}</li>
               ))}
             </ul>
@@ -133,10 +141,11 @@ function SelectedWork() {
             tabIndex={-1}
           >
             <Image
-              src={p.cover || "/scene/stack.webp"}
+              loading={i === 0 ? "eager" : "lazy"}
+              src={p.cover}
               width={1344}
               height={840}
-              alt={p.coverAlt || ""}
+              alt={p.coverAlt}
             />
           </a>
         </article>
@@ -154,23 +163,23 @@ function Experience() {
       <h2 className="display reveal" id="experience-title">
         Experience
       </h2>
-      {experience
-        .filter((item) => item.visible)
-        .map((item) => (
-          <details key={item.org}>
-            <summary>
-              <span className="small">{item.period}</span>
-              <h3>{item.org}</h3>
-              <span>{item.role}</span>
-              <i className="plus" />
-            </summary>
-            <div className="entry">
-              <p>{item.details}</p>
-              <span>{item.tech.join(" / ")}</span>
-            </div>
-          </details>
-        ))}
-      <section className="source" aria-labelledby="source-title">
+      {experience.map((item) => (
+        <details key={item.org}>
+          <summary>
+            <span className="small">{item.period}</span>
+            <h3>{item.org}</h3>
+            <span>{item.role}</span>
+            <i className="plus" />
+          </summary>
+          <div className="entry">
+            <p className="small">{item.location}</p>
+            <p>{item.details}</p>
+            {item.mentors && <p>Mentors include {item.mentors}.</p>}
+            <span>{item.tech.join(" / ")}</span>
+          </div>
+        </details>
+      ))}
+      <section id="open-source" className="source" aria-labelledby="source-title">
         <h2 className="display reveal" id="source-title">
           Open <em>source</em>
         </h2>
@@ -183,10 +192,14 @@ function Experience() {
             rel="noopener noreferrer"
           >
             <span className="small">
-              #{item.pr} / {item.status}
+              #{item.pr} / {item.status}<br />{item.date}
             </span>
             <h3>{item.name}</h3>
-            <p>{item.description}</p>
+            <p>
+              <strong>{item.title}</strong>
+              {item.description}
+              <span>{item.tech}</span>
+            </p>
             <Arrow />
           </a>
         ))}
@@ -205,17 +218,16 @@ function Contact() {
         <div className="contact-left">
           <Label>Contact</Label>
           <h2 className="display reveal" id="contact-title">
-            Let’s
+            Let’s Build{" "}
             <br />
-            <em>connect.</em>
+            <em>Something.</em>
           </h2>
-          {profile.email && !profile.email.endsWith("@example.com") && (
-            <CopyEmail />
-          )}
+          <p className="contact-description">{profile.contact}</p>
+          <CopyEmail />
           <div className="social flex flex-wrap">
             <External href={profile.linkedin}>LinkedIn</External>
             <External href={profile.github}>GitHub</External>
-            <External href={profile.resume}>Resume</External>
+            <External href={profile.resume}>Résumé</External>
           </div>
         </div>
         <ContactForm />

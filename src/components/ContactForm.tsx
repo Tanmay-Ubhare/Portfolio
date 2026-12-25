@@ -101,7 +101,7 @@ export default function ContactForm() {
             autoComplete="email"
             required
             maxLength={254}
-            placeholder="you@example.com"
+            placeholder="Your email"
             readOnly={status === "sending"}
           />
         </label>

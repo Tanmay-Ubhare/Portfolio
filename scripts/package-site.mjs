@@ -15,6 +15,7 @@ const mime = {
   ".json": "application/json",
   ".svg": "image/svg+xml",
   ".webp": "image/webp",
+  ".pdf": "application/pdf",
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".xml": "application/xml",
@@ -27,7 +28,7 @@ for (const file of readdirSync("out", {
   if (!file.isFile()) continue;
   const path = file.parentPath + "/" + file.name;
   const ext = extname(file.name);
-  const binary = [".woff", ".woff2", ".webp"].includes(ext);
+  const binary = [".woff", ".woff2", ".webp", ".pdf"].includes(ext);
   if (!mime[ext]) throw new Error("Missing MIME type for " + path);
   files[path.slice(3).replaceAll("\\", "/")] = [
     mime[ext],

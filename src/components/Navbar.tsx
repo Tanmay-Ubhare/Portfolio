@@ -135,7 +135,7 @@ export default function Navbar() {
           onClick={() => setOpen(false)}
           className="nav-resume flex items-center"
         >
-          Resume <Arrow />
+          Résumé <Arrow />
         </a>
       </nav>
       <div className="track" aria-hidden="true" />

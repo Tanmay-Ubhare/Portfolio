@@ -12,18 +12,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(origin),
   title: { default: title, template: "%s — " + profile.name },
   description: profile.introduction,
-  openGraph: {
-    title,
-    type: "website",
-    description: profile.introduction,
-    images: ["/scene/stack.webp"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description: profile.introduction,
-    images: ["/scene/stack.webp"],
-  },
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   const person = {
@@ -31,7 +19,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     "@type": "Person",
     name: profile.name,
     jobTitle: profile.role,
+    "@id": origin + "/#person",
     url: origin,
+    email: profile.email,
+    homeLocation: { "@type": "Place", name: profile.location },
+    knowsAbout: ["Full-stack development", "Applied AI", "Automation"],
     sameAs: [profile.github, profile.linkedin],
     affiliation: { "@type": "CollegeOrUniversity", name: profile.college },
   };

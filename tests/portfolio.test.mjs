@@ -2,7 +2,7 @@ import { test, before, after } from "node:test";
 import { strict as assert } from "node:assert";
 import { chromium } from "playwright-core";
 import { resolve } from "node:path";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 
 import { setup } from "../scripts/local-db.mjs";
 import { receive } from "../worker/index.mjs";
@@ -138,9 +138,10 @@ test("responsive hero, accessible sections and keyboard menu", async () => {
   await p.locator(".toggle").click();
   await p.locator("#nav a[href='#work']").click();
   await p.waitForURL("**/#work");
+  await p.locator(".cover img").first().evaluate((img) => img.decode());
   await shot(p, "work-phone");
   await p.locator(".project-copy a").first().click();
-  await p.waitForURL("**/projects/ai-chatbot/");
+  await p.waitForURL("**/projects/ar-eliza/");
   await shot(p, "case-phone");
   await p.goto(base + "/#contact");
   await p.evaluate(() => document.getElementById("contact").scrollIntoView());
@@ -157,7 +158,7 @@ test("WebGL disabled, skills, experience, contact, project details and resume", 
   assert.ok(Math.abs((await p.locator("#work").boundingBox()).y) < 8);
   await p.evaluate(() => window.scrollTo(0, 0));
   await p.waitForTimeout(350);
-  await p.getByRole("link", { name: "Explore Database skills" }).click();
+  await p.getByRole("link", { name: "Explore Database & ORM skills" }).click();
   await p.waitForTimeout(1350);
   await p
     .locator(".chosen")
@@ -187,24 +188,25 @@ test("WebGL disabled, skills, experience, contact, project details and resume", 
   await p.getByText("Write another message").click();
   await p.locator(".project-copy a").first().click();
   await p.locator(".passage").waitFor({ state: "visible", timeout: 3000 });
-  await p.waitForURL("**/projects/ai-chatbot/");
+  await p.waitForURL("**/projects/ar-eliza/");
   await p.locator(".passage").waitFor({ state: "hidden", timeout: 4500 });
   await shot(p, "detail");
-  assert.equal(await p.locator("h1").innerText(), "AI CHATBOT");
+  assert.equal(await p.locator("h1").innerText(), "AR ELIZA");
   await p.locator("[data-return]").click();
   await p.waitForURL(base + "/");
   await p.locator(".passage").waitFor({ state: "hidden", timeout: 4500 });
   await shot(p, "back");
   assert.ok(
-    Math.abs((await p.locator("#ai-chatbot").boundingBox()).y - 768 * 0.18) <
+    Math.abs((await p.locator("#ar-eliza").boundingBox()).y - 768 * 0.18) <
       30,
   );
   await p.locator(".cover").first().click();
-  await p.waitForURL("**/projects/ai-chatbot/");
+  await p.waitForURL("**/projects/ar-eliza/");
   await p.locator(".passage").waitFor({ state: "hidden", timeout: 4500 });
-  for (let n = 0; n < 5; n++) {
+  for (const slug of ["ai-chatbot", "jewellery-ai", "advocate-diary", "smart-classroom", "innovality-it", "ar-eliza"]) {
     const next = p.locator(".next-project");
     const url = await next.getAttribute("href");
+    assert.equal(url, "/projects/" + slug + "/");
     await next.click();
     await p.waitForURL(base + url, { timeout: 8000 });
     await p.locator(".passage").waitFor({ state: "hidden", timeout: 4500 });
@@ -213,7 +215,50 @@ test("WebGL disabled, skills, experience, contact, project details and resume", 
   await p.goto(base + "/resume/");
   assert.equal(await p.locator("h1").count(), 1);
   await p.emulateMedia({ media: "print" });
+  assert.equal(await p.locator(".resume nav").isVisible(), false);
   await shot(p, "resume");
+  await close(p);
+});
+test("published content, links, original download and printable résumé", async () => {
+  const p = await visit(1280, 800, "/", "reduce");
+  const links = (selector) => p.locator(selector).evaluateAll(
+    (items) => items.map((a) => a.getAttribute("href")),
+  );
+  const github = "https://github.com/Tanmay-Ubhare";
+  const linkedin = "https://www.linkedin.com/in/tanmay-ubhare/";
+  const email = "mailto:tanmayubhare11012006@gmail.com";
+  assert.deepEqual(await links(".hero-links a"), ["#work", "/resume/", github, linkedin]);
+  assert.deepEqual(await links("#contact a:not(footer a)"), [email, linkedin, github, "/resume/"]);
+  assert.deepEqual(await links(".contribution"), [
+    "https://github.com/holzerjm/mass-ai-atlas/pull/62",
+    "https://github.com/caret-collective/Playlist-Archiver-for-Spotify/pull/28",
+  ]);
+  assert.equal(await p.locator("details").count(), 2);
+  assert.equal(await p.locator(".project").count(), 6);
+  assert.equal(await p.locator(".skill").count(), 6);
+  assert.doesNotMatch(await p.locator("main").textContent(), /sample copy|@example\.com|CGPA|\+91/i);
+  await p.locator(".hero-links a[href='/resume/']").click();
+  await p.waitForURL(base + "/resume/");
+  assert.deepEqual(await links(".resume-links a:not([href^='tel'])"), [email, github, linkedin]);
+  for (const score of ["7.0/10", "70.90%", "86.60%"]) {
+    assert.ok(await p.getByText(score).isVisible());
+  }
+  // Chrome sends downloads outside Playwright's isolated route handler.
+  // Fetch the link target within the page to check the actual export bytes.
+  const pdf = await p.locator("a[download]").evaluate(async (a) => {
+    const response = await fetch(a.href);
+    return Array.from(new Uint8Array(await response.arrayBuffer()));
+  });
+  assert.deepEqual(Buffer.from(pdf), readFileSync("public/resume/tanmay-ubhare.pdf"));
+  await p.evaluate(() => { window.print = () => { window.printCalled = true; }; });
+  await p.locator(".resume-actions button").click();
+  assert.equal(await p.evaluate(() => window.printCalled), true);
+  for (const width of [1440, 768, 360]) {
+    await p.setViewportSize({ width, height: 900 });
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width);
+    await shot(p, "resume-" + width);
+  }
+  if (captures) await p.pdf({ format: "A4", path: resolve(captures, "resume.pdf") });
   await close(p);
 });
 test("live WebGL scene at desktop and mobile sizes", async () => {
