@@ -10,4 +10,5 @@ dist/
 .local/
 .openai/
 .vercel/
+.wrangler/
 *.sqlite*
