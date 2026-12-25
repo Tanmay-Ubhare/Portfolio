@@ -74,7 +74,7 @@ async function visit(
     console.error(err.message);
   });
   page.on("console", (m) => {
-    if (m.type() === "error") {
+    if (m.type() === "error" || m.text().includes("THREE.Clock")) {
       errors.push(m.text());
       console.error(m.text());
     }
@@ -148,6 +148,25 @@ test("responsive hero, accessible sections and keyboard menu", async () => {
   await shot(p, "contact-phone");
   await close(p);
 });
+test("project compass supports touch, keyboard, and reduced motion", async () => {
+  const p = await visit(390, 844, "/", "reduce", true);
+  const items = await p.locator(".project").evaluateAll((rows) => rows.map((row) => row.id));
+  const choices = p.locator(".bearing");
+  const current = p.locator(".compass-readout a");
+  assert.equal(await choices.count(), items.length);
+  for (const [i, slug] of items.entries()) {
+    await choices.nth(i).tap();
+    assert.equal(await choices.nth(i).getAttribute("aria-pressed"), "true");
+    assert.equal(await current.getAttribute("href"), "/projects/" + slug + "/");
+  }
+  await choices.last().focus();
+  await p.keyboard.press("ArrowRight");
+  assert.equal(await current.getAttribute("href"), "/projects/ar-eliza/");
+  await p.locator(".compass-readout button").last().tap();
+  await current.tap();
+  await p.waitForURL("**/projects/ai-chatbot/");
+  await close(p);
+});
 test("WebGL disabled, skills, experience, contact, project details and resume", async () => {
   const p = await visit(1366, 768, "/?quality=fallback", "no-preference", true);
   await p.waitForTimeout(1450);
@@ -158,12 +177,16 @@ test("WebGL disabled, skills, experience, contact, project details and resume", 
   assert.ok(Math.abs((await p.locator("#work").boundingBox()).y) < 8);
   await p.evaluate(() => window.scrollTo(0, 0));
   await p.waitForTimeout(350);
-  await p.getByRole("link", { name: "Explore Database & ORM skills" }).click();
+  await p.locator("#skill-2").click();
   await p.waitForTimeout(1350);
   await p
     .locator(".chosen")
     .getByText("PostgreSQL")
     .waitFor({ state: "visible" });
+  assert.equal(
+    await p.locator(".chosen .skill-example a").getAttribute("href"),
+    "/projects/advocate-diary/",
+  );
   await shot(p, "skills");
   await p.locator("summary").first().click();
   await p.locator("details[open]").waitFor();
@@ -271,7 +294,11 @@ test("live WebGL scene at desktop and mobile sizes", async () => {
     await p.waitForTimeout(1600);
     await shot(p, "live-" + w);
     await p.mouse.move(w * 0.6, h * 0.4);
-    await p.mouse.click(w * 0.62, h * 0.45);
+    await p.locator(".bearing").nth(3).click();
+    assert.equal(
+      await p.locator(".compass-readout a").getAttribute("href"),
+      "/projects/advocate-diary/",
+    );
     await p.waitForTimeout(250);
     assert.equal(await p.locator("canvas").count(), 1);
     if (w > 700) {

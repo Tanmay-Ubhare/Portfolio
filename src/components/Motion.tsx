@@ -21,9 +21,8 @@ export default function Motion() {
       const tick = (seconds: number) => lenis.raf(seconds * 1000);
       gsap.ticker.lagSmoothing(0);
       gsap.ticker.add(tick);
-      gsap.to(".layer-links", {
-        opacity: 0,
-        yPercent: -22,
+      gsap.to(".compass", {
+        autoAlpha: 0,
         ease: "none",
         scrollTrigger: {
           trigger: "#intro",

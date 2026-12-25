@@ -3,12 +3,10 @@ export const profile = {
   role: "Full-Stack Developer",
   specialization: "Full-Stack Development & Applied AI",
   introduction: "Building software at the intersection of web development, artificial intelligence, and automation.",
-  statement: ["I'm Tanmay Ubhare, an Information Technology engineering student", "with hands-on experience in full-stack development, applied artificial intelligence, and database-driven applications."],
+  statement: ["I’m Tanmay, an IT engineering student", "based in Mumbai."],
   about: [
-    "My work spans responsive web applications, REST APIs, intelligent document processing, locally hosted language models, computer vision, and workflow automation. I primarily work with Python, TypeScript, React, Next.js, and FastAPI.",
-    "Through academic-industry collaborations, I have worked on software solutions in legal technology and enterprise financial automation, gaining practical experience with AI integration, frontend development, database architecture, and business workflows.",
-    "I also contribute to open-source projects, focusing on software accessibility, usability, and reliability.",
-    "Outside development, I enjoy gaming, exploring computer hardware, and experimenting with locally running AI models."
+    "I build web apps and AI tools. My projects include a case diary for advocates and a system that reads and validates invoices on local servers.",
+    "I also contribute to open source. In my spare time, I play games, tinker with PC hardware and run language models locally."
   ],
   location: "Mumbai, Maharashtra, India",
   college: "Terna Engineering College",

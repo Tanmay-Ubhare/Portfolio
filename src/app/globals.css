@@ -67,7 +67,7 @@ summary {
   background: #01091d;
 }
 .still {
-  background: url(/scene/stack.webp) 70% 50%/100% 100% no-repeat;
+  background: url(/scene/water.webp) 70% 50%/100% 100% no-repeat;
   transition: opacity 0.55s;
 }
 .ocean > div:not(.still) {
@@ -428,21 +428,23 @@ a:hover .arrow.top {
 .about {
   background: linear-gradient(transparent, #00081c87 23%, #01081d8c);
 }
+.about-copy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem 7vw;
+  margin-top: clamp(2rem, 3vw, 4rem);
+  max-width: 82em;
+}
 .statement {
-  font-size: clamp(2rem, 4.4vw, 6.2rem);
-  line-height: 1.09;
-  letter-spacing: -0.052em;
+  font-size: clamp(2rem, 3.7vw, 5rem);
+  line-height: 1.12;
+  letter-spacing: -0.046em;
   font-weight: 600;
-  max-width: 20em;
   text-wrap: balance;
-  margin: 0.72em 0 1.1em;
 }
 em {
   font-style: normal;
   color: var(--blue);
-}
-.bio {
-  grid-column: 1/7;
 }
 .bio p,
 .project p,
@@ -457,20 +459,14 @@ em {
 .bio p + p {
   margin-top: 1em;
 }
-.about dl {
-  grid-column: 8/-1;
-}
-.about dl div {
-  border-top: 1px solid var(--line);
-  padding: 1.24em 0;
-  gap: 1.2em;
-}
-.about dt {
-  color: var(--muted);
-}
-.about dd {
-  text-align: right;
-  font-weight: 600;
+@media (max-width: 900px) {
+  .about-copy {
+    grid-template-columns: 1fr;
+    max-width: 38rem;
+  }
+  .statement {
+    font-size: clamp(1.95rem, 7vw, 3rem);
+  }
 }
 .skills {
   background: linear-gradient(
@@ -579,6 +575,15 @@ details[open] .plus:after {
   flex-wrap: wrap;
   gap: 0 1.4em;
   padding-left: calc(3.3vw + 3.4ch);
+}
+.skill-example {
+  flex-basis: 100%;
+}
+.skill-example a {
+  color: var(--blue);
+  text-underline-offset: 0.25em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
 }
 .technology-list li {
   margin-block: 0.2em 1.4em;
@@ -1086,13 +1091,6 @@ footer {
 .ocean:not(.live) ~ main :is(.skills, .work, .experience, .about, .contact) {
   background-color: rgb(1 9 28/0.78);
 }
-@media (min-width: 701px) and (max-aspect-ratio: 83/100) {
-  .still {
-    background-size: 100% auto;
-    background-image: url(/scene/stack.webp);
-    background-position: center top;
-  }
-}
 @media (max-width: 1240px) {
   .hero-social {
     flex-basis: 100%;
@@ -1111,12 +1109,6 @@ footer {
   }
   .grid-layout {
     grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .bio {
-    grid-column: 1/4;
-  }
-  .about dl {
-    grid-column: 4/-1;
   }
   .project .project-copy,
   .project:nth-child(odd) .project-copy {
@@ -1173,14 +1165,6 @@ footer {
     gap: 23px;
     font-size: 0.94rem;
   }
-  .grid-layout .bio,
-  .grid-layout dl {
-    grid-column: 1/-1;
-    max-width: 95%;
-  }
-  .grid-layout dl {
-    margin-top: 2rem;
-  }
   .about,
   .skills,
   .work,
@@ -1192,10 +1176,9 @@ footer {
   }
 }
 @media (max-width: 700px), (max-aspect-ratio: 83/100) {
+
   .still {
     background-image: url(/scene/portrait.webp);
-    background-size: 100% 100%;
-    background-position: center top;
   }
   .hero-copy {
     max-width: 100%;
@@ -1215,7 +1198,7 @@ footer {
     );
   }
   .hero h1 {
-    font-size: min(26.15vw, 13.25svh);
+    font-size: min(25vw, 12.4svh);
     margin-block: 0.13em 0.22em;
   }
   .hero-copy p {
@@ -1356,25 +1339,12 @@ footer {
   .section {
     padding-block: 80px;
   }
-  .statement {
-    margin-block: 0.82em 1.1em;
-    font-size: clamp(2.2rem, 8.2vw, 3.5rem);
-  }
-  .grid-layout .bio,
-  .grid-layout dl,
   .project .project-copy,
   .project:nth-child(odd) .project-copy,
   .project .cover,
   .project:nth-child(odd) .cover {
     grid-column: 1/-1;
     padding: 0;
-  }
-  .about dl {
-    margin-top: 1.3rem;
-    font-size: 0.9rem;
-  }
-  .about dd {
-    max-width: 65%;
   }
   .skill-title {
     font-size: clamp(1.68rem, 7.65vw, 3.5rem);
@@ -1503,137 +1473,150 @@ footer {
   }
 }
 
-/* Screen-aligned, accessible hit areas for the three glass layers. */
-.layer-links {
+/* The compass face is measured by the WebGL scene, including on resize. */
+.compass {
+  --diameter: min(36vw, 54svh, 740px);
   position: absolute;
-  top: 50.2svh;
-  right: var(--pad);
-  width: 46vw;
-  --pitch: min(10.8vw, 22.8svh);
-  transform: translateY(-50%);
+  left: 72%;
+  top: 46svh;
+  transform: translate(-50%, calc(var(--diameter) * -0.5));
+  width: max(var(--diameter), 20rem);
   display: grid;
-  grid-template-rows: repeat(3, var(--pitch));
+  justify-items: center;
+  gap: clamp(10px, 2svh, 26px);
 }
-.layer-links a {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  padding-left: 2vw;
-  outline: none;
-}
-.layer-links a span {
-  display: flex;
-  align-items: center;
+.compass-face {
   position: relative;
-  font: 500 clamp(0.75rem, 0.93vw, 1.12rem)/1.25 var(--mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 6px #001632;
-  color: #e6faff;
-  padding-block: 0.7em;
+  width: var(--diameter);
+  aspect-ratio: 1;
+  touch-action: pan-y;
+  user-select: none;
+  border-radius: 50%;
+  cursor: pointer;
 }
-.layer-links i {
-  margin-right: 0.72em;
-  height: 1px;
-  width: max(3vw, calc(24vw - 37svh));
-  background: #b6f3ff99;
-  position: relative;
-  transition: background-color 0.24s;
+.compass-face::before, .compass-face::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: center / contain no-repeat url(/scene/compass.webp);
+  transition: opacity 0.35s;
 }
-.layer-links i:before {
+.compass-face::after {
+  background-image: url(/scene/needle.webp);
+  transform: rotate(var(--heading));
+}
+.ocean.live ~ main .compass-face::before,
+.ocean.live ~ main .compass-face::after {
+  opacity: 0;
+}
+.bearing {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  width: max(44px, 13%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font: 500 clamp(0.9rem, 1.34vw, 1.8rem) var(--mono);
+  color: #e2f7ff;
+  text-shadow: 0 1px 4px #001437;
+}
+.bearing:is(:hover, :focus-visible, [aria-pressed=true]) {
+  color: #fff;
+  text-shadow: 0 0 8px #25efff, 0 0 18px #00adff;
+}
+.bearing[aria-pressed=true]::after {
   content: "";
   position: absolute;
-  left: 0;
-  top: -2.5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 100%;
-  background: #d2fcff;
-  box-shadow: 0 0 9px #00deff;
-  transition: transform 0.27s;
+  width: 1.45em;
+  height: 2px;
+  margin-top: 1.65em;
+  background: var(--blue);
+  box-shadow: 0 0 7px #09c5ee;
 }
-.layer-links a:is(:hover, :focus-visible) span {
+.compass-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem;
+  width: min(100%, 21em);
+  text-shadow: 0 2px 8px #000c26;
+}
+.compass-readout button {
+  width: 44px;
+  height: 44px;
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+}
+.compass-readout a {
+  display: flex;
+  text-align: center;
+  white-space: nowrap;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 44px;
+  font-weight: 650;
+  font-size: 1.14em;
+}
+.compass-readout a:hover {
   color: var(--blue);
 }
-.layer-links a:is(:hover, :focus-visible) i {
-  background: var(--blue);
+.compass-readout .small {
+  display: block;
+  font-size: 0.65em;
+  text-align: center;
 }
-.layer-links a:is(:hover, :focus-visible) i:before {
-  transform: scale(1.7);
-}
-.layer-links a:focus-visible span {
-  outline: 2px solid var(--blue);
-  outline-offset: 5px;
+.compass-readout .arrow {
+  color: var(--blue);
 }
 .project {
   scroll-margin-top: 18vh;
 }
-@media (max-width: 1100px) and (min-aspect-ratio: 83/100) {
-  .layer-links {
-    right: 2.7vw;
-    width: 50vw;
-  }
-  .layer-links i {
-    width: 3.5vw;
-  }
-}
 @media (max-width: 700px), (max-aspect-ratio: 83/100) {
-  .layer-links {
-    width: 96vw;
-    right: 4vw;
-    top: 26.6svh;
-    --pitch: min(18.1vw, 11.25svh);
-  }
-  .layer-links a span {
-    font-size: clamp(0.72rem, 3vw, 0.95rem);
-    letter-spacing: 0.055em;
-  }
-  .layer-links i {
-    width: 7vw;
-    margin-right: 0.55em;
-  }
-  .hero:before {
-    content: "";
-    pointer-events: none;
-    position: absolute;
-    inset: 0 0 auto;
-    height: 45svh;
-    mask-image: linear-gradient(#000 0% 75%, transparent 100%);
-    background: linear-gradient(to left, #00092693, transparent 37%);
-  }
   .hero {
-    padding-top: max(285px, 42svh);
+    --dial-size: clamp(176px, min(61vw, 26svh), 318px);
+    --dial-top: max(80px, 10svh);
+    padding-top: calc(var(--dial-top) + var(--dial-size) + 62px);
+  }
+  .compass {
+    --diameter: var(--dial-size);
+    left: 50%;
+    top: var(--dial-top);
+    transform: translateX(-50%);
+    width: min(88vw, 21rem);
+    gap: 2px;
+  }
+  .bearing {
+    font-size: clamp(0.71rem, 2.9vw, 0.88rem);
+  }
+  .compass-readout {
+    font-size: 0.92rem;
+    width: min(100%, 18rem);
+  }
+  .compass-readout a {
+    font-size: clamp(0.88rem, 4vw, 1rem);
+    white-space: nowrap;
   }
 }
-@media (min-width: 701px) and (max-aspect-ratio: 83/100) {
-  .layer-links {
-    right: 10vw;
-    width: 84vw;
-  }
-  .layer-links i {
-    width: 15vw;
+@media (max-aspect-ratio: 83/100) and (min-aspect-ratio: 60/100) {
+  .still {
+    background-image: url(/scene/tablet.webp);
   }
 }
-@media (max-width: 700px) and (max-height: 520px) {
-  .layer-links {
-    top: 37svh;
-    --pitch: 13svh;
-  }
-  .layer-links a span {
-    font-size: 0.75rem;
-  }
-  .layer-links i {
-    width: 18vw;
+@media (max-width: 380px) {
+  .compass-readout {
+    gap: 0;
   }
 }
 
-/* The project cover expands over the viewport before settling into the case study. */
 .passage {
   position: fixed;
   inset: 0;
   z-index: 85;
   overflow: hidden;
-  touch-action: none;
+  pointer-events: none;
 }
 .passage > div {
   position: absolute;

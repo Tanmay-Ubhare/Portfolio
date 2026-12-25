@@ -4,7 +4,7 @@ import { projects } from "@/data/projects";
 import { Arrow, Label, External } from "@/components/ui/Elements";
 import Navbar from "@/components/Navbar";
 import Backdrop from "@/components/three/Backdrop";
-import { Skills, StackLinks, CopyEmail } from "@/components/Interactions";
+import { Skills, ProjectCompass, CopyEmail } from "@/components/Interactions";
 import ContactForm from "@/components/ContactForm";
 import Motion from "@/components/Motion";
 import { pageMetadata } from "@/lib/metadata";
@@ -41,7 +41,9 @@ function Hero() {
           </div>
         </div>
       </div>
-      <StackLinks />
+      <ProjectCompass
+        items={projects.map(({ slug, title, cover }) => ({ slug, title, cover }))}
+      />
       <div className="hero-foot flex items-center justify-between">
         <a className="scroll-cue flex items-center" href="#about">
           <svg
@@ -73,26 +75,15 @@ function About() {
       <h2 id="about-title">
         <Label>About</Label>
       </h2>
-      <p className="statement reveal">
-        {profile.statement[0]} <em>{profile.statement[1]}</em>
-      </p>
-      <div className="grid-layout">
+      <div className="about-copy">
+        <p className="statement reveal">
+          {profile.statement[0]} <em>{profile.statement[1]}</em>
+        </p>
         <div className="bio">
           {profile.about.map((s) => (
             <p key={s}>{s}</p>
           ))}
         </div>
-        <dl>
-          {[
-            ["Location", profile.location],
-            ["Focus", profile.specialization],
-          ].map(([k, v]) => (
-            <div className="flex justify-between" key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </section>
   );

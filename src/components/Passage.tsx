@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import gsap from "gsap";
 
-type Trip = { slug: string; back: boolean; href: string; timer: number };
+type Trip = { slug: string; back: boolean; timer: number };
 
 // The stage is part of the root layout so it survives a route change.
 // Both the text link and artwork use the same cover as their starting frame.
@@ -13,6 +13,40 @@ export default function Passage() {
   const trip = useRef<Trip | null>(null);
   const path = usePathname();
   const router = useRouter();
+
+  // Warm nearby case studies before activation, including keyboard navigation.
+  useEffect(() => {
+    const seen = new Set<string>();
+    const warm = (link: HTMLAnchorElement) => {
+      const target = link.pathname;
+      if (seen.has(target)) return;
+      seen.add(target);
+      router.prefetch(target);
+      if (link.dataset.art) {
+        const image = new Image();
+        image.fetchPriority = "low";
+        image.src = link.dataset.art;
+      }
+    };
+    const selector = "a[data-project], a[data-return]";
+    const observe = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) warm(entry.target as HTMLAnchorElement);
+      }
+    }, { rootMargin: "240px" });
+    document.querySelectorAll(selector).forEach((link) => observe.observe(link));
+    const intent = (e: Event) => {
+      const link = e.target instanceof Element && e.target.closest<HTMLAnchorElement>(selector);
+      if (link) warm(link);
+    };
+    document.addEventListener("pointerover", intent);
+    document.addEventListener("focusin", intent);
+    return () => {
+      observe.disconnect();
+      document.removeEventListener("pointerover", intent);
+      document.removeEventListener("focusin", intent);
+    };
+  }, [path, router]);
 
   useEffect(() => {
     const el = stage.current!,
@@ -39,10 +73,7 @@ export default function Passage() {
         "a[data-project],a[data-return]",
       );
       if (!a || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      if (trip.current) {
-        e.preventDefault();
-        return;
-      }
+      if (trip.current) clear();
       const slug = a.dataset.project || a.dataset.return;
       if (!slug) return;
       const back = !!a.dataset.return;
@@ -57,53 +88,26 @@ export default function Passage() {
       e.preventDefault();
       const href = a.href;
       const target = back ? "/" : a.pathname;
-      if (
-        card &&
-        card.getBoundingClientRect().bottom > 0 &&
-        card.getBoundingClientRect().top < innerHeight
-      ) {
-        const rect = card.getBoundingClientRect();
-        gsap.set(panel, {
-          x: rect.left,
-          y: rect.top,
-          width: rect.width,
-          height: rect.height,
-          opacity: 1,
-        });
-      } else {
-        gsap.set(panel, {
-          x: 0,
-          y: innerHeight,
-          width: innerWidth,
-          height: innerHeight,
-          opacity: 1,
-        });
-      }
-      panel.style.backgroundImage = "url(" + JSON.stringify(src) + ")";
+      const rect = card?.getBoundingClientRect();
+      const visible = rect && rect.bottom > 0 && rect.top < innerHeight;
+      gsap.set(panel, {
+        x: visible ? rect.left : 0,
+        y: visible ? rect.top : 0,
+        width: visible ? rect.width : innerWidth,
+        height: visible ? rect.height : innerHeight,
+        opacity: visible ? 1 : 0,
+        backgroundImage: "url(" + JSON.stringify(src) + ")",
+      });
       el.hidden = false;
       document.documentElement.classList.add("travelling");
       const timer = window.setTimeout(() => {
         clear();
         location.assign(href);
       }, 5000);
-      trip.current = { slug, back, href, timer };
-      router.prefetch(target);
-      gsap.fromTo(
-        el,
-        { backgroundColor: "rgba(1,7,25,0)" },
-        { backgroundColor: "rgba(1,7,25,1)", duration: 0.36 },
-      );
-      gsap.to(panel, {
-        x: 0,
-        y: 0,
-        width: innerWidth,
-        height: innerHeight,
-        duration: 0.49,
-        ease: "power3.inOut",
-        onComplete: () => {
-          if (trip.current) router.push(target, { scroll: false });
-        },
-      });
+      trip.current = { slug, back, timer };
+      // Start navigation on the click. The artwork travels only as far as
+      // the destination image, without a blocking full-screen interlude.
+      router.push(target, { scroll: false });
     };
     document.addEventListener("click", begin);
     window.addEventListener("popstate", clear);
@@ -147,44 +151,25 @@ export default function Passage() {
         if (!card) focus.tabIndex = -1;
         focus.focus({ preventScroll: true });
       }
-      gsap.to(el, {
-        backgroundColor: "rgba(1,7,25,0)",
-        duration: 0.47,
-        ease: "power2.out",
-      });
       gsap.to(panel, {
         x: rect.left,
         y: rect.top,
         width: rect.width,
         height: rect.height,
-        duration: 0.62,
-        ease: "power3.inOut",
+        duration: 0.28,
+        ease: "power2.out",
         onComplete: () => {
-          gsap.to(panel, {
-            opacity: 0,
-            duration: 0.12,
-            onComplete: () => {
-              window.clearTimeout(current.timer);
-              el.hidden = true;
-              trip.current = null;
-              document.documentElement.classList.remove("travelling");
-            },
-          });
+          window.clearTimeout(current.timer);
+          el.hidden = true;
+          trip.current = null;
+          document.documentElement.classList.remove("travelling");
         },
       });
       if (!card) {
         gsap.fromTo(
-          ".case-title > *",
-          { opacity: 0, y: 26 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.52,
-            delay: 0.15,
-            stagger: 0.062,
-            ease: "power3.out",
-            clearProps: "opacity,transform",
-          },
+          ".case-title",
+          { opacity: 0.65, y: 8 },
+          { opacity: 1, y: 0, duration: 0.2, clearProps: "opacity,transform" },
         );
       }
     };
