@@ -105,7 +105,7 @@ export default function Passage() {
       // scrolled water scene. Never move an offscreen cover across the text.
       const image = back
         ? document.querySelector<HTMLImageElement>(".detail-image")
-        : a.closest(".project")?.querySelector<HTMLImageElement>(".cover img");
+        : a.closest(".project, .preview")?.querySelector<HTMLImageElement>(".cover img, .preview-image");
       const rect = image?.getBoundingClientRect();
       if (image?.naturalWidth && rect && rect.bottom > 0 && rect.top < innerHeight) {
         image.style.viewTransitionName = "artwork";

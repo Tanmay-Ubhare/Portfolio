@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 
 const invoice = [
   ["Invoice", "INV-028"],
@@ -53,6 +53,7 @@ function Stream() {
 }
 
 function Ring() {
+  const gold = useId();
   const [white, setWhite] = useState(false);
   return (
     <div className="sample-line">
@@ -65,12 +66,12 @@ function Ring() {
       </div>
       <svg className={white ? "ring white" : "ring"} viewBox="0 0 100 80" role="img" aria-label="Illustration of a gold ring with a teal gemstone">
         <defs>
-          <linearGradient id="gold">
+          <linearGradient id={gold}>
             <stop stopColor="#875521" /><stop offset=".38" stopColor="#ffdc88" />
             <stop offset=".76" stopColor="#ba7924" /><stop offset="1" stopColor="#f6d686" />
           </linearGradient>
         </defs>
-        <circle cx="50" cy="46" r="23" fill="none" stroke="url(#gold)" strokeWidth="6" />
+        <circle cx="50" cy="46" r="23" fill="none" stroke={`url(#${gold})`} strokeWidth="6" />
         <path d="M36 16 42 9H58L64 16 50 31Z" fill="#07747d" stroke="#b37a23" strokeWidth="2" />
         <path d="M37 16H63L54 10 47 16 50 29Z" fill="#43e4db" />
       </svg>

@@ -1,7 +1,7 @@
 import { Group, MathUtils, Mesh, PlaneGeometry, ShaderMaterial, type Texture } from "three";
 import { frameVertex, frameFragment } from "@/shaders/glass";
 
-export function makeGallery(covers: Texture[], clock: { value: number }) {
+export function makeGallery(covers: Texture[], clock: { value: number }, spectrum: Texture) {
   const body = new Group();
   const geometry = new PlaneGeometry(2, 1.25, 32, 1);
   const panels = covers.map((cover) => {
@@ -10,6 +10,7 @@ export function makeGallery(covers: Texture[], clock: { value: number }) {
       fragmentShader: frameFragment,
       uniforms: {
         artwork: { value: cover },
+        spectrum: { value: spectrum },
         clock,
         focus: { value: 1 },
         opacity: { value: 1 },

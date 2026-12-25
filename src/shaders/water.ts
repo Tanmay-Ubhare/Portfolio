@@ -81,7 +81,14 @@ void main(){
   color*=1.-.44*smoothstep(.54,1.2,y);
   color*=1.-.40*smoothstep(.32,.88,length((uv-.5)*vec2(1.13,.82)));
   color*=.65+.35*smoothstep(.03,.59,uv.x);
-  color+=vec3(.006,.016,.047)*dive;
+  // Let the last sunlight give way to cold pools of light at depth.
+  float deep = smoothstep(.38, .94, dive);
+  color = mix(color, vec3(.003,.014,.059), deep * .86);
+  float floorLight = gauss((uv.y - 1.06) * 2.9);
+  float shimmer = .8 + .2 * sin(clock * .32 + 6. * uv.x);
+  color += vec3(.0,.34,.39) * gauss((uv.x-.18)*3.8) * floorLight * shimmer * deep;
+  color += vec3(.09,.12,.43) * gauss((uv.x-.88)*3.1) * floorLight * deep;
+  color += vec3(.0,.09,.18) * gauss((uv.x-.46)*2.4) * gauss((uv.y-.62)*2.) * deep;
   color+=(hash(gl_FragCoord.xy)-.5)*.022;
   gl_FragColor=vec4(color,1.);
 }`;

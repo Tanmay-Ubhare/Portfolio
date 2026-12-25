@@ -13,13 +13,22 @@ export const anchors = [
   "experience",
   "contact",
 ];
-// Water depth and light at each section, in anchor order.
-export const timeline = [
-  [0, 1],
-  [0.33, 0.87],
-  [0.86, 0.15],
-  [0.88, 0.15],
-  [0.92, 0.12],
-  [0.74, 0.42],
-];
+// The scale represents a virtual descent from the surface to 1,000 m.
+export const stations = [
+  ["Surface", 0],
+  ["Selected work", 120],
+  ["About", 540],
+  ["Skills", 660],
+  ["Experience", 780],
+  ["Contact", 1000],
+] as const;
+
+export function depthAt(top: number, offsets: number[]) {
+  let i = 0;
+  while (i < offsets.length - 2 && top >= offsets[i + 1]) i++;
+  const span = Math.max(1, offsets[i + 1] - offsets[i]);
+  const fraction = Math.max(0, Math.min(1, (top - offsets[i]) / span));
+  return stations[i][1] + fraction * (stations[i + 1][1] - stations[i][1]);
+}
+
 export const motion = { enter: 0.78, section: 0.68, hover: 0.32 };

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { profile } from "@/data/profile";
 import { Mark, Arrow } from "./ui/Elements";
-import { anchors } from "@/lib/scene";
+import { anchors, depthAt, stations } from "@/lib/scene";
 const links = [
   ["Work", "work"],
   ["About", "about"],
@@ -12,6 +12,8 @@ const links = [
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("intro");
+  const gauge = useRef<HTMLDivElement>(null);
+  const compact = useRef<HTMLSpanElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const header = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -30,22 +32,29 @@ export default function Navbar() {
         );
         last = top;
       }
+      const limit = document.documentElement.scrollHeight - innerHeight;
+      const offsets = sections.map((el) => Math.min(limit, el.getBoundingClientRect().top + top));
+      const meters = Math.round(depthAt(top, offsets));
+      const reading = meters + " m";
+      if (compact.current && compact.current.textContent !== reading) {
+        compact.current.textContent = reading;
+        gauge.current!.querySelector(".reading")!.textContent = reading;
+      }
+      document.documentElement.style.setProperty("--dive", String(meters / 1000));
       let i = 0;
-      while (
-        i < 5 &&
-        sections[i + 1].getBoundingClientRect().top < innerHeight * 0.43
-      )
-        i++;
+      while (i < offsets.length - 1 && offsets[i + 1] < top + innerHeight * 0.43) i++;
+      const progress = i === offsets.length - 1 ? i : i + Math.max(0, (top - offsets[i]) / Math.max(1, offsets[i + 1] - offsets[i]));
+      gauge.current?.style.setProperty("--level", String(progress / (offsets.length - 1)));
       setActive(anchors[i]);
-      document.documentElement.style.setProperty(
-        "--progress",
-        String(top / (document.body.scrollHeight - innerHeight || 1)),
-      );
     };
     check();
+    const observer = new ResizeObserver(check);
+    sections.forEach((section) => observer.observe(section));
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
     return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty("--dive");
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
     };
@@ -82,63 +91,86 @@ export default function Navbar() {
       window.removeEventListener("keydown", key);
     };
   }, [open]);
-  return (
-    <header
-      ref={header}
-      className={
-        "header frame flex items-center justify-between " +
-        (open ? "expanded" : "")
-      }
+  const depthLinks = anchors.map((id, i) => (
+    <a
+      key={id}
+      href={"#" + id}
+      aria-current={active === id ? "location" : undefined}
+      aria-label={stations[i][0] + " · " + stations[i][1] + " metres"}
+      onClick={() => document.getElementById("depth-menu")?.hidePopover?.()}
     >
-      <a
-        href="#intro"
-        aria-label="Tanmay Ubhare, back to top"
-        onClick={() => setOpen(false)}
+      <span>{stations[i][0]}</span>
+      <small>{stations[i][1]} m</small>
+    </a>
+  ));
+  return (
+    <>
+      <header
+        ref={header}
+        className={
+          "header frame flex items-center justify-between " +
+          (open ? "expanded" : "")
+        }
       >
-        <Mark />
-      </a>
-      <button
-        type="button"
-        className="toggle"
-        onClick={() => setOpen(!open)}
-        ref={toggle}
-        aria-controls="nav"
-        aria-expanded={open}
-      >
-        {open ? "Close" : "Menu"}
-        <span aria-hidden="true">
-          <i />
-          <i />
-        </span>
-      </button>
-      <nav id="nav" aria-label="Main" className="nav flex items-center">
-        {links.map(([name, id], i) => (
-          <a
-            key={id}
-            style={{ transitionDelay: open ? i * 0.045 + "s" : "0s" }}
-            className="navlink"
-            href={"#" + id}
-            aria-current={
-              active === id || (id === "about" && active === "skills")
-                ? "location"
-                : undefined
-            }
-            onClick={() => setOpen(false)}
-          >
-            {name}
-          </a>
-        ))}
         <a
-          href={profile.resume}
-          target="_blank"
-          rel="noopener"
+          href="#intro"
+          aria-label="Tanmay Ubhare, back to top"
           onClick={() => setOpen(false)}
-          className="nav-resume flex items-center"
         >
-          Résumé <Arrow />
+          <Mark />
         </a>
-      </nav>
-      <div className="track" aria-hidden="true" />
-    </header>
+        <button className="depth-compact" type="button" popoverTarget="depth-menu" aria-label="Navigate by depth">
+          <span ref={compact}>0 m</span> <Arrow direction="down" />
+        </button>
+        <button
+          type="button"
+          className="toggle"
+          onClick={() => setOpen(!open)}
+          ref={toggle}
+          aria-controls="nav"
+          aria-expanded={open}
+        >
+          {open ? "Close" : "Menu"}
+          <span aria-hidden="true">
+            <i />
+            <i />
+          </span>
+        </button>
+        <nav id="nav" aria-label="Main" className="nav flex items-center">
+          {links.map(([name, id], i) => (
+            <a
+              key={id}
+              style={{ transitionDelay: open ? i * 0.045 + "s" : "0s" }}
+              className="navlink"
+              href={"#" + id}
+              aria-current={
+                active === id || (id === "about" && active === "skills")
+                  ? "location"
+                  : undefined
+              }
+              onClick={() => setOpen(false)}
+            >
+              {name}
+            </a>
+          ))}
+          <a
+            href={profile.resume}
+            target="_blank"
+            rel="noopener"
+            onClick={() => setOpen(false)}
+            className="nav-resume flex items-center"
+          >
+            Résumé <Arrow />
+          </a>
+        </nav>
+      </header>
+      <div role="group" className="depth-gauge" aria-label="Navigate by depth" ref={gauge}>
+        <span className="reading">0 m</span>
+        <div className="depth-scale">{depthLinks}</div>
+      </div>
+      <div id="depth-menu" popover="auto" aria-label="Depth navigation">
+        {depthLinks}
+      </div>
+    </>
   );
 }

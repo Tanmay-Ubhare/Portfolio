@@ -18,7 +18,7 @@ export const metadata = pageMetadata(
 
 function Hero() {
   return (
-    <section id="intro" aria-labelledby="name" className="hero frame">
+    <section id="intro" tabIndex={-1} aria-labelledby="name" className="hero frame">
       <div className="hero-copy">
         <Label>{profile.role}</Label>
         <h1 id="name" aria-label={profile.name}>
@@ -43,7 +43,7 @@ function Hero() {
         </div>
       </div>
       <ProjectGallery
-        items={projects.map(({ slug, title, cover }) => ({ slug, title, cover }))}
+        items={projects.map(({ slug, title, cover, coverAlt, subtitle }) => ({ slug, title, cover, coverAlt, subtitle }))}
       />
       <div className="hero-foot flex items-center justify-between">
         <a className="scroll-cue flex items-center" href="#work">
@@ -59,9 +59,6 @@ function Hero() {
           </svg>
           Scroll to explore
         </a>
-        <div className="counter flex items-center" aria-label="Section 1 of 6">
-          01 <i /> <span>06</span>
-        </div>
       </div>
     </section>
   );
@@ -230,7 +227,7 @@ function Contact() {
       <footer className="flex items-center justify-between">
         <span>© {profile.name}</span>
         <a className="textlink" href="#intro">
-          Back to top <Arrow direction="top" />
+          Return to surface <Arrow direction="top" />
         </a>
       </footer>
     </section>

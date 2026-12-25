@@ -9,11 +9,22 @@ import {
   RepeatWrapping,
   Vector2,
   AdditiveBlending,
+  DoubleSide,
 } from "three";
-import { anchors, levels, optics, timeline, type Quality } from "@/lib/scene";
+import { anchors, depthAt, levels, optics, type Quality } from "@/lib/scene";
 import { makeGallery } from "./sculpture";
 import { waterFragment, waterVertex } from "@/shaders/water";
+import { shoalFragment, shoalVertex } from "@/shaders/shoal";
 import { particlesFragment, particlesVertex } from "@/shaders/particles";
+
+// Body profile, forked tail, dorsal and pelvic fins.
+const fish = new Float32Array([
+  -.33,0,0, -.04,.12,0, .34,.078,0, .54,0,0, .24,-.10,0, -.04,-.105,0,
+  -.55,.17,0, -.48,0,0, -.55,-.17,0, -.16,.19,0, .04,-.19,0,
+]);
+const triangles = new Uint16Array([
+  0,1,2, 0,2,3, 0,3,4, 0,4,5, 0,6,7, 0,7,8, 0,9,1, 4,5,10,
+]);
 
 function currents() {
   let seed = 12;
@@ -44,8 +55,7 @@ function Ocean({ quality, covers: urls }: SceneProps) {
       face: null as HTMLElement | null,
       origin: new Vector2(),
       width: 0,
-      offsets: [0],
-      params: timeline[0].slice(),
+      offsets: [0, 1],
       age: 0,
       frames: 0,
       seconds: 0,
@@ -53,6 +63,7 @@ function Ocean({ quality, covers: urls }: SceneProps) {
       u: {
         clock: { value: 1 },
         dive: { value: 0 },
+        ascent: { value: 0 },
         scroll: { value: 0 },
         light: { value: 1 },
         pixels: { value: 1 },
@@ -68,7 +79,7 @@ function Ocean({ quality, covers: urls }: SceneProps) {
   const state = useRef(initial);
   // R3F copies uniform records passed as JSX props. Construct the materials
   // together so every pass reads the same mutable clock and depth uniforms.
-  const gallery = useMemo(() => makeGallery(covers, initial.u.clock), [covers, initial]);
+  const gallery = useMemo(() => makeGallery(covers, initial.u.clock, texture), [covers, initial, texture]);
   const materials = useMemo(() => {
     const data = {
       uniforms: initial.u,
@@ -79,6 +90,15 @@ function Ocean({ quality, covers: urls }: SceneProps) {
         ...data,
         vertexShader: waterVertex,
         fragmentShader: waterFragment,
+        depthWrite: false,
+      }),
+      shoal: new ShaderMaterial({
+        ...data,
+        vertexShader: shoalVertex,
+        fragmentShader: shoalFragment,
+        side: DoubleSide,
+        forceSinglePass: true,
+        transparent: true,
         depthWrite: false,
       }),
       bubbles: new ShaderMaterial({
@@ -103,7 +123,7 @@ function Ocean({ quality, covers: urls }: SceneProps) {
       }
       controls.offsets = anchors.map((id) =>
         Math.min(
-          document.body.scrollHeight - innerHeight,
+          document.documentElement.scrollHeight - innerHeight,
           (document.getElementById(id)?.getBoundingClientRect().top ?? 0) +
             scrollY,
         ),
@@ -141,6 +161,7 @@ function Ocean({ quality, covers: urls }: SceneProps) {
       texture.dispose();
       materials.sea.dispose();
       materials.bubbles.dispose();
+      materials.shoal.dispose();
       gallery.dispose();
 
       window.removeEventListener("pointermove", move);
@@ -155,33 +176,26 @@ function Ocean({ quality, covers: urls }: SceneProps) {
     const controls = state.current;
     if (document.hidden || gl.getContext().isContextLost())
       return;
-    const { u, params: p, offsets } = controls;
+    const { u, offsets } = controls;
     const dt = Math.min(0.12, delta);
     const cam = camera as PerspectiveCamera;
     controls.age += dt;
     const time = 1 + controls.age;
     u.clock.value = time;
     const ratio = size.width / size.height;
-    let i = 0;
-    while (i < offsets.length - 2 && scrollY > offsets[i + 1]) i++;
-    const f = MathUtils.smoothstep(scrollY, offsets[i], offsets[i + 1] || 1);
-    const damping = controls.ready
-      ? 1 - Math.exp(-optics.damping * Math.min(0.35, delta))
-      : 1;
-    for (let j = 0; j < p.length; j++) {
-      p[j] +=
-        damping *
-        (MathUtils.lerp(timeline[i][j], timeline[i + 1][j], f) - p[j]);
-    }
+    const depth = depthAt(scrollY, offsets) / 1000;
+    const ascending = document.documentElement.classList.contains("surfacing");
+    const speed = ascending ? 13 : optics.damping;
+    u.ascent.value = MathUtils.damp(u.ascent.value, ascending ? 1 : 0, 6, dt);
+    u.dive.value = controls.ready ? MathUtils.damp(u.dive.value, depth, speed, dt) : depth;
+    u.light.value = Math.exp(-3.5 * u.dive.value);
     u.scroll.value = scrollY / size.height;
-    u.dive.value = p[0];
     u.aspect.value = ratio;
     u.pointer.value.lerp(
       controls.input,
       1 - Math.exp(-dt * optics.hoverDamping),
     );
     const { x, y } = u.pointer.value;
-    u.light.value = p[1];
     u.pixels.value =
       gl.getPixelRatio() * MathUtils.clamp(size.height / 800, 0.75, 1.6);
     gallery.setVisible(scrollY < offsets[1] * 0.3);
@@ -224,6 +238,12 @@ function Ocean({ quality, covers: urls }: SceneProps) {
     <>
       <mesh frustumCulled={false} renderOrder={-1} material={materials.sea}>
         <planeGeometry args={[2, 2, 44, 28]} />
+      </mesh>
+      <mesh frustumCulled={false} material={materials.shoal}>
+        <instancedBufferGeometry instanceCount={Math.round(18 * settings.detail)}>
+          <bufferAttribute attach="attributes-position" args={[fish, 3]} />
+          <bufferAttribute attach="index" args={[triangles, 1]} />
+        </instancedBufferGeometry>
       </mesh>
       <primitive object={gallery.body} />
       <points

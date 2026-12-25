@@ -57,6 +57,37 @@ export default function Motion() {
         });
       });
       const handlers: Array<() => void> = [];
+      const root = document.documentElement;
+      let timer = 0;
+      const finish = () => {
+        window.clearTimeout(timer);
+        root.classList.remove("surfacing");
+      };
+      const ascend = (event: MouseEvent) => {
+        if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey ||
+            event.shiftKey || event.altKey || !(event.target instanceof Element) ||
+            !event.target.closest('a[href="#intro"]') || scrollY < innerHeight) return;
+        // Handle the long ascent before Lenis handles ordinary anchors on window.
+        event.preventDefault();
+        event.stopPropagation();
+        finish();
+        root.classList.add("surfacing");
+        timer = window.setTimeout(finish, 1900);
+        lenis.scrollTo(0, {
+          duration: 1.45,
+          easing: (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+          onComplete: () => {
+            finish();
+            history.replaceState(history.state, "", "#intro");
+            document.getElementById("intro")?.focus({ preventScroll: true });
+          },
+        });
+      };
+      document.addEventListener("click", ascend);
+      handlers.push(() => {
+        document.removeEventListener("click", ascend);
+        finish();
+      });
       if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
         document
           .querySelectorAll<HTMLElement>(".magnetic")
