@@ -12,7 +12,7 @@ class SafeCanvas extends Component<{ children: ReactNode }> {
     return this.state.failed ? null : this.props.children;
   }
 }
-export default function Backdrop() {
+export default function Backdrop({ covers }: { covers: string[] }) {
   const [quality, setQuality] = useState<Quality | null>(null);
   useEffect(() => {
     const media = matchMedia("(prefers-reduced-motion: reduce)");
@@ -38,16 +38,24 @@ export default function Backdrop() {
               : "high",
       );
     };
-    configure();
+    // Keep context creation and shader compilation out of the return animation.
+    if (document.documentElement.classList.contains("travelling")) {
+      document.addEventListener("passageend", configure, { once: true });
+    } else {
+      configure();
+    }
     media.addEventListener("change", configure);
-    return () => media.removeEventListener("change", configure);
+    return () => {
+      document.removeEventListener("passageend", configure);
+      media.removeEventListener("change", configure);
+    };
   }, []);
   return (
     <div className="ocean" aria-hidden="true">
       <div className="still" />
       {quality && (
         <SafeCanvas>
-          <Scene quality={quality} />
+          <Scene quality={quality} covers={covers} />
         </SafeCanvas>
       )}
     </div>

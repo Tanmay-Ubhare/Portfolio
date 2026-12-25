@@ -7,19 +7,19 @@ export type Quality = keyof typeof levels;
 export const optics = { damping: 5, hoverDamping: 2.25 };
 export const anchors = [
   "intro",
+  "work",
   "about",
   "skills",
-  "work",
   "experience",
   "contact",
 ];
-// Viewport anchor, lens range, lens angles, depth, illumination, opacity & FOV.
+// Water depth and light at each section, in anchor order.
 export const timeline = [
-  [0.72, 0.46, 5, -0.29, 0, 0, 1, 1, 40],
-  [0.982, 0.42, 3.45, 1.32, -0.48, 0.47, 0.63, 0.28, 45],
-  [0.797, 0.54, 6.8, -0.5, 0.25, 0.68, 0.52, 0.67, 43],
-  [1.03, 0.43, 3.5, 2.92, -2.99, 0.84, 0.3, 0.13, 49],
-  [-0.04, 0.53, 4.2, 3.87, -3.6, 1, 0.36, 0.16, 43],
-  [0.945, 0.48, 5.9, 5.21, -4.2, 0.15, 0.92, 0.15, 40],
+  [0, 1],
+  [0.33, 0.87],
+  [0.86, 0.15],
+  [0.88, 0.15],
+  [0.92, 0.12],
+  [0.74, 0.42],
 ];
 export const motion = { enter: 0.78, section: 0.68, hover: 0.32 };

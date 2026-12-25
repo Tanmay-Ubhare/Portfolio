@@ -1,6 +1,6 @@
 "use client";
-import { useState, type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
+import Image from "next/image";
 import { directory, profile } from "@/data/profile";
 import { Arrow } from "./ui/Elements";
 
@@ -12,82 +12,58 @@ const examples = [
 
 type Destination = { slug: string; title: string; cover: string };
 
-export function ProjectCompass({ items }: { items: Destination[] }) {
-  const router = useRouter();
-  const [selected, setSelected] = useState(0);
-  const project = items[selected];
-  const step = 360 / items.length;
-  const heading = (selected + 0.5) * step;
-
-  function pointTo(index: number) {
-    const next = (index + items.length) % items.length;
-    if (next === selected) return;
-    setSelected(next);
-    router.prefetch("/projects/" + items[next].slug + "/");
-  }
-
+export function ProjectGallery({ items }: { items: Destination[] }) {
+  // Keep the turn count continuous when crossing the first/last boundary.
+  const [turn, setTurn] = useState(0);
+  const start = useRef<number | null>(null);
+  const count = items.length;
+  const index = ((turn % count) + count) % count;
+  const project = items[index];
+  const step = (direction: number) => setTurn((value) => value + direction);
   return (
-    <div role="group" className="compass" aria-label="Project compass">
+    <div
+      className="gallery"
+      role="group"
+      aria-label="Underwater project gallery"
+      onKeyDown={(event) => {
+        if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          step(event.key === "ArrowRight" ? 1 : -1);
+        }
+      }}
+    >
       <div
-        className="compass-face"
-        style={{ "--heading": heading + "deg" } as CSSProperties}
-        onKeyDown={(e) => {
-          if (!["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp"].includes(e.key)) return;
-          e.preventDefault();
-          const move = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
-          const buttons = Array.from(e.currentTarget.querySelectorAll("button"));
-          const current = buttons.findIndex((button) => button === e.target);
-          const index = (current + move + items.length) % items.length;
-          pointTo(index);
-          buttons[index].focus({ preventScroll: true });
-        }}
-        onClick={(e) => {
-          if (e.target !== e.currentTarget) return;
-          const rect = e.currentTarget.getBoundingClientRect();
-          const dx = e.clientX - rect.left - rect.width / 2;
-          const dy = e.clientY - rect.top - rect.height / 2;
-          if (Math.hypot(dx, dy) < rect.width * 0.08) return;
-          pointTo(Math.floor(Math.atan2(dx, -dy) * 180 / Math.PI / step));
+        className="exhibition"
+        data-turn={turn}
+        onTouchStart={(event) => { start.current = event.touches[0].clientX; }}
+        onTouchEnd={(event) => {
+          if (start.current === null) return;
+          const dx = event.changedTouches[0].clientX - start.current;
+          if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1);
+          start.current = null;
         }}
       >
-        {items.map((item, index) => {
-          const angle = (index + 0.5) * step * Math.PI / 180;
+        {items.map((item, i) => {
+          const offset = (i - index + count + Math.floor(count / 2)) % count - Math.floor(count / 2);
           return (
-            <button
-              key={item.slug}
-              type="button"
-              className="bearing"
-              aria-label={"Select " + item.title}
-              aria-pressed={selected === index}
-              style={{
-                left: (50 + 33.5 * Math.sin(angle)).toFixed(3) + "%",
-                top: (50 - 33.5 * Math.cos(angle)).toFixed(3) + "%",
-              }}
-              onClick={() => pointTo(index)}
-            >
-              {String(index + 1).padStart(2, "0")}
-            </button>
+            <div className="print-frame" key={item.slug} data-offset={offset} aria-hidden="true">
+              <Image src={item.cover} width={1344} height={840} alt="" loading="eager" />
+            </div>
           );
         })}
+        <button type="button" tabIndex={-1} aria-label="Show previous artwork" onClick={() => step(-1)} />
+        <a tabIndex={-1} href={"#" + project.slug} aria-label={"Explore " + project.title} />
+        <button type="button" tabIndex={-1} aria-label="Show next artwork" onClick={() => step(1)} />
       </div>
-      <div className="compass-readout">
-        <button type="button" aria-label="Previous project" onClick={() => pointTo(selected - 1)}>
+      <div className="gallery-controls">
+        <button type="button" aria-label="Previous exhibit" onClick={() => step(-1)}>
           <Arrow direction="back" />
         </button>
-        <a
-          data-project={project.slug}
-          data-art={project.cover}
-          href={"/projects/" + project.slug + "/"}
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <span>
-            <span className="small">Project {String(selected + 1).padStart(2, "0")}</span>
-            {project.title}
-          </span>
-          <Arrow />
+        <a href={"#" + project.slug} aria-live="polite" aria-atomic="true">
+          <span className="small">0{index + 1} / 0{count}</span>
+          {project.title} <Arrow direction="down" />
         </a>
-        <button type="button" aria-label="Next project" onClick={() => pointTo(selected + 1)}>
+        <button type="button" aria-label="Next exhibit" onClick={() => step(1)}>
           <Arrow direction="right" />
         </button>
       </div>

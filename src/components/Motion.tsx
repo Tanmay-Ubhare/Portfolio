@@ -8,6 +8,12 @@ import { motion } from "@/lib/scene";
 export default function Motion() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
+    const exhibits = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        entry.target.closest(".project")?.classList.toggle("in-view", entry.isIntersecting);
+      }
+    }, { rootMargin: "0px 0px -48px 0px" });
+    document.querySelectorAll(".workflow").forEach((item) => exhibits.observe(item));
     const media = gsap.matchMedia();
     media.add("(prefers-reduced-motion: no-preference)", () => {
       const lenis = new Lenis({
@@ -21,7 +27,7 @@ export default function Motion() {
       const tick = (seconds: number) => lenis.raf(seconds * 1000);
       gsap.ticker.lagSmoothing(0);
       gsap.ticker.add(tick);
-      gsap.to(".compass", {
+      gsap.to(".gallery", {
         autoAlpha: 0,
         ease: "none",
         scrollTrigger: {
@@ -50,40 +56,18 @@ export default function Motion() {
           scrollTrigger: { trigger: node, start: "top 93%", once: true },
         });
       });
-      document.querySelectorAll(".cover img").forEach((node) => {
-        gsap.fromTo(
-          node,
-          { yPercent: -4 },
-          {
-            yPercent: 4,
-            ease: "none",
-            scrollTrigger: {
-              trigger: node.parentElement,
-              start: "top bottom",
-              end: "bottom top",
-              scrub: 0.35,
-            },
-          },
-        );
-      });
       const handlers: Array<() => void> = [];
       if (matchMedia("(hover:hover) and (pointer:fine)").matches) {
         document
-          .querySelectorAll<HTMLElement>(".magnetic, .cover")
+          .querySelectorAll<HTMLElement>(".magnetic")
           .forEach((node) => {
-            const cover = node.classList.contains("cover");
             const move = (e: PointerEvent) => {
               const box = node.getBoundingClientRect();
               const dx = (e.clientX - box.left) / box.width - 0.5,
                 dy = (e.clientY - box.top) / box.height - 0.5;
               gsap.to(node, {
-                ...(cover
-                  ? {
-                      rotationX: -dy * 5,
-                      rotationY: dx * 5,
-                      transformPerspective: 950,
-                    }
-                  : { x: dx * 13, y: dy * 9 }),
+                x: dx * 13,
+                y: dy * 9,
                 ease: "power2.out",
                 duration: motion.hover,
                 overwrite: "auto",
@@ -93,8 +77,6 @@ export default function Motion() {
               gsap.to(node, {
                 x: 0,
                 y: 0,
-                rotationX: 0,
-                rotationY: 0,
                 duration: motion.hover,
               });
             node.addEventListener("pointermove", move);
@@ -112,7 +94,10 @@ export default function Motion() {
         lenis.destroy();
       };
     });
-    return () => media.revert();
+    return () => {
+      exhibits.disconnect();
+      media.revert();
+    };
   }, []);
   return null;
 }

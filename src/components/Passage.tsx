@@ -2,14 +2,25 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import gsap from "gsap";
 
-type Trip = { slug: string; back: boolean; timer: number };
+type Trip = {
+  slug: string;
+  back: boolean;
+  timer: number;
+  resolve?: () => void;
+  transition?: ViewTransition;
+  shared?: HTMLImageElement;
+};
 
-// The stage is part of the root layout so it survives a route change.
-// Both the text link and artwork use the same cover as their starting frame.
+function clear(trip: Trip) {
+  window.clearTimeout(trip.timer);
+  trip.resolve?.();
+  trip.shared?.style.removeProperty("view-transition-name");
+  document.documentElement.classList.remove("travelling");
+  document.dispatchEvent(new Event("passageend"));
+}
+
 export default function Passage() {
-  const stage = useRef<HTMLDivElement>(null);
   const trip = useRef<Trip | null>(null);
   const path = usePathname();
   const router = useRouter();
@@ -49,14 +60,12 @@ export default function Passage() {
   }, [path, router]);
 
   useEffect(() => {
-    const el = stage.current!,
-      panel = el.firstElementChild as HTMLElement;
-    const clear = () => {
-      if (trip.current) window.clearTimeout(trip.current.timer);
+    const cancel = () => {
+      const active = trip.current;
+      if (!active) return;
       trip.current = null;
-      gsap.killTweensOf([el, panel]);
-      el.hidden = true;
-      document.documentElement.classList.remove("travelling");
+      active.transition?.skipTransition();
+      clear(active);
     };
     const begin = (e: MouseEvent) => {
       if (
@@ -72,113 +81,99 @@ export default function Passage() {
       const a = e.target.closest<HTMLAnchorElement>(
         "a[data-project],a[data-return]",
       );
-      if (!a || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      if (trip.current) clear();
+      if (!a) return;
       const slug = a.dataset.project || a.dataset.return;
       if (!slug) return;
-      const back = !!a.dataset.return;
-      const card = back
-        ? document.querySelector<HTMLElement>(".detail-image")
-        : a.closest(".project")?.querySelector<HTMLElement>(".cover");
-      const image = card?.matches("img")
-        ? (card as HTMLImageElement)
-        : card?.querySelector("img");
-      const src = a.dataset.art || image?.currentSrc || image?.src;
-      if (!src) return;
       e.preventDefault();
-      const href = a.href;
+      cancel();
+      const back = !!a.dataset.return;
       const target = back ? "/" : a.pathname;
-      const rect = card?.getBoundingClientRect();
-      const visible = rect && rect.bottom > 0 && rect.top < innerHeight;
-      gsap.set(panel, {
-        x: visible ? rect.left : 0,
-        y: visible ? rect.top : 0,
-        width: visible ? rect.width : innerWidth,
-        height: visible ? rect.height : innerHeight,
-        opacity: visible ? 1 : 0,
-        backgroundImage: "url(" + JSON.stringify(src) + ")",
-      });
-      el.hidden = false;
+      const active: Trip = {
+        slug, back,
+        timer: window.setTimeout(() => {
+          cancel();
+          location.assign(a.href);
+        }, 5000),
+      };
+      trip.current = active;
+      const push = () => router.push(target, { scroll: false });
+      if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        push();
+        return;
+      }
+      // Let the browser capture the exact pixels on screen, including the
+      // scrolled water scene. Never move an offscreen cover across the text.
+      const image = back
+        ? document.querySelector<HTMLImageElement>(".detail-image")
+        : a.closest(".project")?.querySelector<HTMLImageElement>(".cover img");
+      const rect = image?.getBoundingClientRect();
+      if (image?.naturalWidth && rect && rect.bottom > 0 && rect.top < innerHeight) {
+        image.style.viewTransitionName = "artwork";
+        active.shared = image;
+      }
       document.documentElement.classList.add("travelling");
-      const timer = window.setTimeout(() => {
-        clear();
-        location.assign(href);
-      }, 5000);
-      trip.current = { slug, back, timer };
-      // Start navigation on the click. The artwork travels only as far as
-      // the destination image, without a blocking full-screen interlude.
-      router.push(target, { scroll: false });
+      active.transition = document.startViewTransition(() =>
+        new Promise<void>((resolve) => {
+          if (trip.current !== active) return resolve();
+          active.resolve = resolve;
+          push();
+        }),
+      );
+      active.transition.finished.finally(() => {
+        if (trip.current !== active) return;
+        clear(active);
+        trip.current = null;
+      });
     };
     document.addEventListener("click", begin);
-    window.addEventListener("popstate", clear);
-    window.addEventListener("pagehide", clear);
+    window.addEventListener("popstate", cancel);
+    window.addEventListener("pagehide", cancel);
     return () => {
       document.removeEventListener("click", begin);
-      window.removeEventListener("popstate", clear);
-      window.removeEventListener("pagehide", clear);
-      clear();
+      window.removeEventListener("popstate", cancel);
+      window.removeEventListener("pagehide", cancel);
+      cancel();
     };
   }, [router]);
 
   useLayoutEffect(() => {
     const current = trip.current;
-    const el = stage.current;
-    if (!current || !el) return;
-    const panel = el.firstElementChild as HTMLElement;
+    if (!current) return;
     let frame = 0;
     const land = () => {
       if (trip.current !== current) return;
       const card = current.back ? document.getElementById(current.slug) : null;
-      const end = current.back
-        ? card?.querySelector(".cover")
-        : document.querySelector(".detail-image");
-      if (!end) {
+      const image = current.back
+        ? card?.querySelector<HTMLImageElement>(".cover img")
+        : document.querySelector<HTMLImageElement>(".detail-image");
+      if (!image) {
         frame = requestAnimationFrame(land);
         return;
       }
-      const destination = card
-        ? Math.max(
-            0,
-            card.getBoundingClientRect().top + scrollY - innerHeight * 0.18,
-          )
-        : 0;
-      window.scrollTo({ top: destination, behavior: "instant" });
-      const rect = end.getBoundingClientRect();
-      const focus =
-        card?.querySelector<HTMLElement>(".project-copy a") ||
+      window.clearTimeout(current.timer);
+      const top = card ? card.getBoundingClientRect().top + scrollY - innerHeight * 0.18 : 0;
+      window.scrollTo({ top: Math.max(0, top), behavior: "instant" });
+      const focus = card?.querySelector<HTMLElement>(".project-copy a") ||
         document.querySelector<HTMLElement>(".detail h1");
       if (focus) {
         if (!card) focus.tabIndex = -1;
         focus.focus({ preventScroll: true });
       }
-      gsap.to(panel, {
-        x: rect.left,
-        y: rect.top,
-        width: rect.width,
-        height: rect.height,
-        duration: 0.28,
-        ease: "power2.out",
-        onComplete: () => {
-          window.clearTimeout(current.timer);
-          el.hidden = true;
-          trip.current = null;
-          document.documentElement.classList.remove("travelling");
-        },
-      });
-      if (!card) {
-        gsap.fromTo(
-          ".case-title",
-          { opacity: 0.65, y: 8 },
-          { opacity: 1, y: 0, duration: 0.2, clearProps: "opacity,transform" },
-        );
+      if (current.shared) {
+        current.shared.style.removeProperty("view-transition-name");
+        const bounds = image.getBoundingClientRect();
+        if (bounds.bottom > 0 && bounds.top < innerHeight) {
+          current.shared = image;
+          image.style.viewTransitionName = "artwork";
+        }
       }
+      // Resolve in the layout phase so the first destination frame already
+      // has its final scroll position, focus and shared image.
+      if (current.resolve) current.resolve();
+      else trip.current = null;
     };
-    frame = requestAnimationFrame(land);
+    land();
     return () => cancelAnimationFrame(frame);
   }, [path]);
-  return (
-    <div ref={stage} className="passage" aria-hidden="true" hidden>
-      <div />
-    </div>
-  );
+  return null;
 }

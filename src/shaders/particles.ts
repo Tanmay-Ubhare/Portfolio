@@ -10,7 +10,7 @@ void main(){
   pos.y=fract(pos.y+.018*scroll*z+clock*(.005+.009*z)+pointer.y*.017*z);
   alpha=(.12+.52*z)*smoothstep(.01,.14,pos.y)*(1.-smoothstep(.91,1.,pos.y));
   alpha*=.48+.52*smoothstep(.2,.7,pos.x);
-  alpha*=1.-dive*.35;
+  alpha*=1.-smoothstep(.52,.83,dive);
   gl_Position=vec4(pos*2.-1.,-.5,1.);
   gl_PointSize=pixels*mix(1.35+3.6*z*z,6.+210.*(z-.945),bubble);
 }`;

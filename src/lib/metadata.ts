@@ -11,7 +11,7 @@ export function pageMetadata(
   path: string,
   title: string,
   description: string,
-  image = "/scene/stack.webp",
+  image = "/projects/ar-eliza.webp",
 ): Metadata {
   const socialTitle = path === "/" ? title : title + " — " + profile.name;
   return {

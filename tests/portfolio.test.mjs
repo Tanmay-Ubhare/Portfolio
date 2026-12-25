@@ -148,23 +148,31 @@ test("responsive hero, accessible sections and keyboard menu", async () => {
   await shot(p, "contact-phone");
   await close(p);
 });
-test("project compass supports touch, keyboard, and reduced motion", async () => {
+test("underwater gallery supports touch, keyboard, and reduced motion", async () => {
   const p = await visit(390, 844, "/", "reduce", true);
   const items = await p.locator(".project").evaluateAll((rows) => rows.map((row) => row.id));
-  const choices = p.locator(".bearing");
-  const current = p.locator(".compass-readout a");
-  assert.equal(await choices.count(), items.length);
-  for (const [i, slug] of items.entries()) {
-    await choices.nth(i).tap();
-    assert.equal(await choices.nth(i).getAttribute("aria-pressed"), "true");
-    assert.equal(await current.getAttribute("href"), "/projects/" + slug + "/");
+  const current = p.locator(".gallery-controls a");
+  for (const slug of items) {
+    assert.equal(await current.getAttribute("href"), "#" + slug);
+    await p.getByRole("button", { name: "Next exhibit" }).tap();
   }
-  await choices.last().focus();
+  await current.focus();
+  await p.keyboard.press("ArrowLeft");
+  assert.equal(await current.getAttribute("href"), "#innovality-it");
   await p.keyboard.press("ArrowRight");
-  assert.equal(await current.getAttribute("href"), "/projects/ar-eliza/");
-  await p.locator(".compass-readout button").last().tap();
   await current.tap();
-  await p.waitForURL("**/projects/ai-chatbot/");
+  await p.waitForURL("**/#ar-eliza");
+  await p.getByRole("button", { name: "Issued" }).tap();
+  assert.match(await p.locator(".invoice output").innerText(), /12 Sep 2025/);
+  await p.getByRole("button", { name: "White", exact: true }).tap();
+  assert.equal(await p.locator(".ring.white").count(), 1);
+  assert.equal(await p.locator(".workflow").count(), items.length);
+  await p.getByRole("button", { name: "Case 038" }).tap();
+  assert.match(await p.locator("#advocate-diary output").innerText(), /Court 5/);
+  await p.getByRole("button", { name: "Identify" }).tap();
+  assert.match(await p.locator("#smart-classroom output").innerText(), /Registered student/);
+  await p.getByRole("button", { name: "Projects", exact: true }).tap();
+  assert.match(await p.locator("#innovality-it output").innerText(), /Project details/);
   await close(p);
 });
 test("WebGL disabled, skills, experience, contact, project details and resume", async () => {
@@ -210,14 +218,17 @@ test("WebGL disabled, skills, experience, contact, project details and resume", 
   );
   await p.getByText("Write another message").click();
   await p.locator(".project-copy a").first().click();
-  await p.locator(".passage").waitFor({ state: "visible", timeout: 3000 });
+  await p.locator("html.travelling").waitFor({ state: "visible", timeout: 3000 });
   await p.waitForURL("**/projects/ar-eliza/");
-  await p.locator(".passage").waitFor({ state: "hidden", timeout: 4500 });
+  await p.locator("html.travelling").waitFor({ state: "hidden", timeout: 4500 });
+  assert.equal(await p.locator(".detail article").evaluate((node) => getComputedStyle(node).animationName), "none");
+  assert.equal(await p.locator(".detail h1").evaluate((heading) => document.activeElement === heading), true);
   await shot(p, "detail");
   assert.equal(await p.locator("h1").innerText(), "AR ELIZA");
   await p.locator("[data-return]").click();
   await p.waitForURL(base + "/");
-  await p.locator(".passage").waitFor({ state: "hidden", timeout: 4500 });
+  await p.locator("html.travelling").waitFor({ state: "hidden", timeout: 4500 });
+  assert.equal(await p.locator("#ar-eliza .project-copy a").first().evaluate((link) => document.activeElement === link), true);
   await shot(p, "back");
   assert.ok(
     Math.abs((await p.locator("#ar-eliza").boundingBox()).y - 768 * 0.18) <
@@ -225,14 +236,14 @@ test("WebGL disabled, skills, experience, contact, project details and resume", 
   );
   await p.locator(".cover").first().click();
   await p.waitForURL("**/projects/ar-eliza/");
-  await p.locator(".passage").waitFor({ state: "hidden", timeout: 4500 });
+  await p.locator("html.travelling").waitFor({ state: "hidden", timeout: 4500 });
   for (const slug of ["ai-chatbot", "jewellery-ai", "advocate-diary", "smart-classroom", "innovality-it", "ar-eliza"]) {
     const next = p.locator(".next-project");
     const url = await next.getAttribute("href");
     assert.equal(url, "/projects/" + slug + "/");
     await next.click();
     await p.waitForURL(base + url, { timeout: 8000 });
-    await p.locator(".passage").waitFor({ state: "hidden", timeout: 4500 });
+    await p.locator("html.travelling").waitFor({ state: "hidden", timeout: 4500 });
     assert.ok(await p.locator("h1").isVisible());
   }
   await p.goto(base + "/resume/");
@@ -294,11 +305,8 @@ test("live WebGL scene at desktop and mobile sizes", async () => {
     await p.waitForTimeout(1600);
     await shot(p, "live-" + w);
     await p.mouse.move(w * 0.6, h * 0.4);
-    await p.locator(".bearing").nth(3).click();
-    assert.equal(
-      await p.locator(".compass-readout a").getAttribute("href"),
-      "/projects/advocate-diary/",
-    );
+    await p.getByRole("button", { name: "Next exhibit" }).click();
+    assert.equal(await p.locator(".gallery-controls a").getAttribute("href"), "#ai-chatbot");
     await p.waitForTimeout(250);
     assert.equal(await p.locator("canvas").count(), 1);
     if (w > 700) {
